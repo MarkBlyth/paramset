@@ -34,12 +34,14 @@ pip install -e ".[test]"    # + pytest; then run: pytest
 ```python
 from paramset import ParameterSet
 
+# Heat lost by convection from the end face of a rod of diameter D, held dT
+# above ambient, when the heat transfer coefficient h isn't known yet.
 ps = ParameterSet(units=True)
-ps.add("D", 5, units="mm")            # inputs: values in any units...
-ps.add("dT", 60, units="K")
-ps.add("h", units="W/m^2/K")          # ...or no value yet
-ps.define("q", "h*pi*D^2/4*dT")       # derived: units inferred and checked
-ps.define("R", "dT/q")
+ps.add("D", 5, units="mm")            # rod diameter        (inputs: any units...)
+ps.add("dT", 60, units="K")           # temperature excess over ambient
+ps.add("h", units="W/m^2/K")          # heat transfer coefficient (...or no value yet)
+ps.define("q", "h*pi*D^2/4*dT")       # heat loss           (units inferred and checked)
+ps.define("R", "dT/q")                # thermal resistance
 
 ps.evaluate("q")                      # 0.00118*h           symbolic until h has a value
 ps.number("q", "mW", h=10)            # 11.78               a float, in any units
