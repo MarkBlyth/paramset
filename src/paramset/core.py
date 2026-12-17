@@ -143,6 +143,7 @@ class NumericFunction:
             args = list(args) + [kwargs[a] for a in self.args[len(args):]]
         if len(args) != len(self.args):
             raise TypeError(f"expected {len(self.args)} arguments ({', '.join(self.args)}), got {len(args)}")
+        args = [np.asarray(a) if isinstance(a, (list, tuple)) else a for a in args]  # lists work too
         self._check_args(args)
         return self._f(*args)
 

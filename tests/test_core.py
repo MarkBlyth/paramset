@@ -218,6 +218,8 @@ def test_function_for_sweeps(ps):
     hs = np.array([15.0, 30.0])
     np.testing.assert_allclose(f(hs), [0.1, 0.2])
     np.testing.assert_allclose(f(h=hs), [0.1, 0.2])
+    np.testing.assert_allclose(f([15.0, 30.0]), [0.1, 0.2])  # plain lists too
+    np.testing.assert_allclose(f(h=(15.0, 30.0)), [0.1, 0.2])
     # keep a parameter with a value as an argument
     g = ps.function("Bi", args=["h", "L"])
     assert g(15, 0.2) == pytest.approx(0.2)
