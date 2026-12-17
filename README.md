@@ -318,19 +318,3 @@ ps["k"].meta["bounds"]
   exact cancellation, citations against `refs.bib` (placeholder entries),
   identity checks, sweeps, model-code extraction, LaTeX tables, TOML, and
   metadata.
-
-## Migrating from `params.py`
-
-| old | new |
-|---|---|
-| `add_base(name, value, ...)` | `add(name, value, ...)` |
-| `set_value(name, v)` | `set(name, v)` |
-| `define(..., category=...)` | `define(..., group=...)` |
-| `simplified(x)` | `simplify(x)` |
-| `latex(x, "base")` | `latex(x, "simplified")` |
-| `summary(category)` | `summary(group)` |
-| `units_str(x)` | `units_of(x)` |
-| `check_units()` | `check()` |
-| `params.rho_b` (attribute → symbol) | `ps.symbols.rho_b` |
-| always Pint | `ParameterSet(units=True)` |
-| values always SI | `number(x, units=...)`, `numbers(...)` |
