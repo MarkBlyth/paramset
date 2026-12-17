@@ -47,6 +47,7 @@ ps.evaluate("q")                      # 0.00118*h           symbolic until h has
 ps.number("q", "mW", h=10)            # 11.78               a float, in any units
 ps.unknowns("R", dT=None)             # only h: dT cancels exactly
 ps.latex("R", "simplified")           # \frac{4}{\pi D^{2} h}
+ps.pprint("R", "simplified")          # R = 4/(π⋅D²⋅h), drawn as a stacked fraction
 ps.function("q")([5, 10, 50])         # fast numpy sweep over h
 ps.define("oops", "D + dT")           # DimensionError: unlike dimensions in D + dT
 ps.save("params.toml")                # a shareable parameter file...
@@ -100,6 +101,7 @@ cancellations are exact (a parameter that cancels out doesn't need a value).
 | a fast numpy function of what's left (sweeps) | `ps.function(x, args=None)` |
 | to check two forms agree | `ps.equal(a, b)` |
 | LaTeX | `ps.latex(x, mode="definition" / "expanded" / "simplified" / "numeric")` |
+| pretty-printed for the terminal (stacked fractions, Greek letters; `unicode=False` for ASCII) | `ps.pretty(x, mode)` returns it, `ps.pprint(x, mode)` prints it |
 | a table | `ps.summary()` |
 | a copy with other values | `ps.with_values(h=50)`, `ps.copy()` |
 

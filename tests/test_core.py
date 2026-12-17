@@ -284,3 +284,38 @@ def test_latex(ps):
 
 def test_repr(ps):
     assert "2 base" not in repr(ps) and "3 base, 1 derived" in repr(ps)
+
+
+def _lines(text):
+    return [line.rstrip() for line in text.splitlines()]
+
+
+def test_pretty(ps):
+    ps.define("R", "1/(h*L)")
+    assert _lines(ps.pretty("R")) == ["     1", "R = ───", "    L⋅h"]
+    assert _lines(ps.pretty("R", unicode=False)) == ["     1", "R = ---", "    L*h"]
+    assert _lines(ps.pretty("Bi", "expanded")) == ["     L⋅h", "Bi = ───", "      k"]
+    assert "0.333" in ps.pretty("R", "numeric", h=30)
+    assert ps.pretty("L") == "L"  # a base name in definition mode is just itself
+    assert ps.pretty("L", "numeric") == "L = 0.1"
+
+
+def test_pretty_greek_and_modes():
+    ps = ParameterSet()
+    ps.add("gamma", 1.4)
+    ps.define("c", "sqrt(gamma)")
+    assert ps.pretty("c") == "c = √γ"
+    assert ps.pretty("c", "numeric").startswith("c = 1.18")
+    with pytest.raises(ValueError, match="numeric"):
+        ps.pretty("c", "definition", gamma=2)
+    with pytest.raises(ValueError, match="unknown mode"):
+        ps.pretty("c", "nope")
+
+
+def test_pprint(ps, capsys):
+    ps.pprint("Bi")
+    assert "Bi = " in capsys.readouterr().out
+
+
+def test_latex_numeric_with_overrides(ps):
+    assert ps.latex("Bi", "numeric", h=30) == "0.2"

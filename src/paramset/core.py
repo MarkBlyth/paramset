@@ -526,24 +526,42 @@ class ParameterSet:
         _raise_all(errors)
 
     # ================================================================ other
-    def latex(self, x, mode: str = "definition") -> str:
-        """LaTeX for a name or expression. mode: 'definition' (as defined),
-        'expanded' (in base parameters), 'simplified' (in base parameters,
-        simplified) or 'numeric' (numbers substituted)."""
+    def latex(self, x, mode: str = "definition", **overrides) -> str:
+        """LaTeX for a name or expression, using each parameter's latex=
+        symbol. mode: 'definition' (as defined), 'expanded' (in base
+        parameters), 'simplified' (in base parameters, simplified) or
+        'numeric' (numbers substituted; overrides allowed)."""
+        names = {p.symbol: p.latex for p in self._params.values() if p.latex}
+        return sp.latex(self._shown(x, mode, overrides), symbol_names=names)
+
+    def pretty(self, x, mode: str = "definition", unicode: bool = True, **overrides) -> str:
+        """A name or expression drawn in 2-D text for terminals and logs
+        (fractions stacked, powers raised, Greek names as letters), with the
+        same modes as latex(). unicode=False gives plain ASCII."""
+        e = self._shown(x, mode, overrides)
+        if isinstance(x, str) and x.isidentifier() and e != self.sym(x):
+            e = sp.Eq(self.sym(x), e, evaluate=False)  # label it: "R = ..."
+        return sp.pretty(e, use_unicode=unicode, wrap_line=False)
+
+    def pprint(self, x, mode: str = "definition", unicode: bool = True, **overrides) -> None:
+        """Print pretty(x, ...)."""
+        print(self.pretty(x, mode, unicode, **overrides))
+
+    def _shown(self, x, mode, overrides):
+        """The expression latex() and pretty() display."""
+        if overrides and mode != "numeric":
+            raise ValueError("values can only be substituted in mode='numeric'")
         if mode == "definition":
             p = self._params.get(x) if isinstance(x, str) else None
-            e = p.expr if p is not None and p.expr is not None else self._to_expr(x)
-        elif mode == "expanded":
-            e = self.expand(x)
-        elif mode == "simplified":
-            e = self.simplify(x)
-        elif mode == "numeric":
-            e = self.evaluate(x)
-            e = sp.Float(e) if isinstance(e, float) else e
-        else:
-            raise ValueError(f"unknown mode {mode!r}")
-        names = {p.symbol: p.latex for p in self._params.values() if p.latex}
-        return sp.latex(e, symbol_names=names)
+            return p.expr if p is not None and p.expr is not None else self._to_expr(x)
+        if mode == "expanded":
+            return self.expand(x)
+        if mode == "simplified":
+            return self.simplify(x)
+        if mode == "numeric":
+            e = self.evaluate(x, **overrides)
+            return sp.Float(e) if isinstance(e, float) else e
+        raise ValueError(f"unknown mode {mode!r}")
 
     def summary(self, group: str | None = None, units: str = "declared") -> str:
         """Plain-text table of the parameters (see paramset.report)."""
