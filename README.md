@@ -1,15 +1,61 @@
 # paramset
 
-Track a model's parameters symbolically and substitute numbers when you need
-them. The core only needs sympy and does one job. Groups, units, citations,
-tables and files are optional extras, and you pay nothing for the ones you
-don't use.
+A registry for a model's parameters. Each parameter is either an input, with
+or without a value, or a formula in other parameters. paramset uses
+[sympy](https://www.sympy.org) to manipulate them symbolically: it expands
+definitions, simplifies them and cancels terms exactly. Numbers are only
+substituted when you ask for a result, and until then it stays a formula in
+whatever is still unknown.
+
+That makes the registry a single source of truth you can use three ways:
+
+- **Parameter studies:** see how a result depends on its inputs, what it
+  still needs, which inputs cancel out, its LaTeX, or a fast numpy function
+  for sweeps.
+- **Model code:** import the registry, or load it from a file, and pull out
+  exactly the numbers a model needs, in the units it works in.
+- **Organising research:** keep a project's parameters in one readable TOML
+  file that acts as a small database, with each value's units, description
+  and source (BibTeX keys, checked against your `.bib`). Export straight to
+  LaTeX tables for papers and theses, so the numbers in the write-up are the
+  numbers in the code.
+
+The core only needs sympy. Units (via Pint), groups, citations, tables and
+files are optional extras, and you pay nothing for the ones you don't use.
 
 ```bash
 pip install -e .            # core (sympy, numpy)
 pip install -e ".[units]"   # + Pint for unit handling
 pip install -e ".[test]"    # + pytest; then run: pytest
 ```
+
+## At a glance
+
+```python
+from paramset import ParameterSet
+
+ps = ParameterSet(units=True)
+ps.add("D", 5, units="mm")            # inputs: values in any units...
+ps.add("dT", 60, units="K")
+ps.add("h", units="W/m^2/K")          # ...or no value yet
+ps.define("q", "h*pi*D^2/4*dT")       # derived: units inferred and checked
+ps.define("R", "dT/q")
+
+ps.evaluate("q")                      # 0.00118*h           symbolic until h has a value
+ps.number("q", "mW", h=10)            # 11.78               a float, in any units
+ps.unknowns("R", dT=None)             # only h: dT cancels exactly
+ps.latex("R", "simplified")           # \frac{4}{\pi D^{2} h}
+ps.function("q")([5, 10, 50])         # fast numpy sweep over h
+ps.define("oops", "D + dT")           # DimensionError: unlike dimensions in D + dT
+ps.save("params.toml")                # a shareable parameter file...
+
+# ...which model code loads, taking just the numbers it needs, in its own units
+p = ParameterSet.load("params.toml").numbers({"D": "mm", "q": "W"}, h=10)
+```
+
+Everything stays exact until the final rounding. 1 g/cm³ and 1000 kg/m³
+cancel to exactly zero, 180° is exactly π, and a symbol that should cancel
+always does, rather than being left behind with a 1e-13 coefficient.
 
 ## Core
 
