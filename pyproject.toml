@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "paramset"
+version = "0.1.0"
+description = "Track model parameters symbolically; substitute numbers (in any units) when needed."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["sympy>=1.12", "numpy"]
+
+[project.optional-dependencies]
+units = ["pint>=0.23"]
+test = ["pytest", "pint>=0.23"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

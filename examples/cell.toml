@@ -1,0 +1,18 @@
+# A parameter set kept as data, shared between scripts.
+# Bare numbers are base parameters; bare strings are definitions.
+
+[options]
+units = true
+
+[parameters]
+m   = {value = 68, units = "g", description = "Cell mass"}
+cp  = {value = 1000, units = "J kg^-1 K^-1", description = "Specific heat capacity"}
+D   = {value = 21, units = "mm", description = "Diameter"}
+H   = {value = 70, units = "mm", description = "Height"}
+h   = {value = 10, units = "W m^-2 K^-1", description = "Surface heat transfer coefficient"}
+Q   = {value = 1, units = "W", description = "Heat generation"}
+T_amb = {value = 25, units = "degC", absolute = true, description = "Ambient temperature"}
+
+A   = {expr = "pi*D*H + pi*D^2/2", description = "Surface area"}
+tau = {expr = "m*cp/(h*A)", units = "s", description = "Thermal time constant"}
+dT_ss = {expr = "Q/(h*A)", units = "K", description = "Steady-state temperature rise"}
