@@ -113,68 +113,6 @@ By default every symbol is `positive` so that sympy can simplify things like
 assumption raises an error, so wrong simplifications can't creep in
 unnoticed.
 
-## Numerical guarantees
-
-Results are exact until the single final rounding to a float:
-
-- **Inputs are exact.** A float is read as the decimal it prints as (`0.1`
-  becomes exactly 1/10). Strings (`"1/3"`) and `Fraction`s are also
-  accepted. Float literals inside definitions are made exact too.
-- **Unit conversions are exact.** Pint's own float arithmetic isn't: it
-  turns 1 g/cm³ into 999.9999999999999 kg/m³. So conversion factors come
-  from a twin Pint registry that computes with fractions. A custom unit that
-  registry doesn't know falls back to the float factor, with a warning.
-- **Cancellation is exact.** Expressions are simplified before numbers go in
-  and cancelled again exactly afterwards. A symbol either cancels completely
-  or genuinely remains. You never get the `1.0 - 2.7e-13*h` that
-  substituting floats and then simplifying produces.
-- **Rounding happens once.** A rational result is the correctly rounded
-  float, bit for bit. An irrational result is evaluated to 30 digits in
-  sympy's strict mode and is within 1 ulp. Overflow gives ±inf, and a
-  complex or undefined result raises an error. `ps.exact(x)` returns the
-  value before rounding.
-
-- **π is exact.** Pint defines π as a 50-digit decimal. paramset recognises
-  it and uses the exact π instead, so 180° is stored as exactly π and
-  `sin(180°)` is exactly 0.
-
-## Safeguards against silent wrong answers
-
-| risk | what happens |
-|---|---|
-| a temperature *difference* given in `degC`/`degF` (read as absolute: 5 degC → 278.15 K) | `OffsetUnitWarning`. Use `K` or `delta_degC` for differences, and pass `absolute=True` for real absolute temperatures. Derived parameters can't be declared in, or converted to, `degC`/`degF`. |
-| a change that breaks something defined earlier (units, `in_terms_of`) | `define`, `add` and `declare` re-check everything downstream and roll back if anything breaks |
-| `0/0` hidden by symbolic cancellation (`(h*a)/(h*b)` at h = 0) | the limit is returned with a `SingularityWarning`. A real division by zero is an error. |
-| `function()` called with values that break the assumption the expression was simplified under (`sqrt(h^2)` → `h`, called with h < 0) | `ValueError` |
-| `equal()` meets an identity sympy can't prove | exact checks at random points. Any difference, however tiny, gives `False`. Equal everywhere tested gives `True` plus an `UnprovenWarning`. |
-| a saved file that wouldn't read back the same | values that aren't short decimals are written exactly (`"1/3"`, `"pi/7"`). A definition the parser can't reproduce is refused when saving. |
-| loading an untrusted file | expressions and values may only contain numbers, names, `+ - * / ^ ** ( ) ,` and known functions, so nothing in a file can run code |
-| editing `ps["L"].value` directly (bypasses every check) | records are read-only; `meta` stays editable |
-| a parameter named `simplify`, `units` or `args` (would be taken as an option, not an override) | reserved |
-| `np.float32(0.1)` | read at its own precision, as 1/10 |
-
-Function names such as `gamma`, `beta` and `exp` can be used as parameter
-names. A name is only a function when it is called: `gamma*gamma(x)`.
-
-`tests/test_numerics.py` and `tests/test_safety.py` check all of this,
-including against 60-digit mpmath references. Each safeguard has been
-confirmed to make the tests fail if it is removed.
-
-### Known limits
-
-- `function()` compiles the exact expression but evaluates it in ordinary
-  numpy floats. Sweeps are float-accurate, not exact, and are subject to
-  float cancellation (e.g. `(1 - cos x)/x^2` at small x).
-- `simplify` can be slow on very large expressions. You can pass a faster
-  `simplifier` such as `sp.cancel`, which is exact for rational
-  expressions. Simplification is cached, but `number()` redoes the
-  substitution on every call, so pull numbers once at model setup or use
-  `function()` inside loops.
-- Sympy cancels identical factors as soon as an expression is built in
-  Python, so the singularity check only sees what was written in definition
-  strings.
-- Loading is safe from code execution, but a file could still contain
-  something absurdly expensive, such as `10^10^10`.
 
 ## Using a parameter set from model code
 
@@ -318,3 +256,67 @@ ps["k"].meta["bounds"]
   exact cancellation, citations against `refs.bib` (placeholder entries),
   identity checks, sweeps, model-code extraction, LaTeX tables, TOML, and
   metadata.
+
+
+## Numerical guarantees
+
+Results are exact until the single final rounding to a float:
+
+- **Inputs are exact.** A float is read as the decimal it prints as (`0.1`
+  becomes exactly 1/10). Strings (`"1/3"`) and `Fraction`s are also
+  accepted. Float literals inside definitions are made exact too.
+- **Unit conversions are exact.** Pint's own float arithmetic isn't: it
+  turns 1 g/cm³ into 999.9999999999999 kg/m³. So conversion factors come
+  from a twin Pint registry that computes with fractions. A custom unit that
+  registry doesn't know falls back to the float factor, with a warning.
+- **Cancellation is exact.** Expressions are simplified before numbers go in
+  and cancelled again exactly afterwards. A symbol either cancels completely
+  or genuinely remains. You never get the `1.0 - 2.7e-13*h` that
+  substituting floats and then simplifying produces.
+- **Rounding happens once.** A rational result is the correctly rounded
+  float, bit for bit. An irrational result is evaluated to 30 digits in
+  sympy's strict mode and is within 1 ulp. Overflow gives ±inf, and a
+  complex or undefined result raises an error. `ps.exact(x)` returns the
+  value before rounding.
+
+- **π is exact.** Pint defines π as a 50-digit decimal. paramset recognises
+  it and uses the exact π instead, so 180° is stored as exactly π and
+  `sin(180°)` is exactly 0.
+
+## Safeguards against silent wrong answers
+
+| risk | what happens |
+|---|---|
+| a temperature *difference* given in `degC`/`degF` (read as absolute: 5 degC → 278.15 K) | `OffsetUnitWarning`. Use `K` or `delta_degC` for differences, and pass `absolute=True` for real absolute temperatures. Derived parameters can't be declared in, or converted to, `degC`/`degF`. |
+| a change that breaks something defined earlier (units, `in_terms_of`) | `define`, `add` and `declare` re-check everything downstream and roll back if anything breaks |
+| `0/0` hidden by symbolic cancellation (`(h*a)/(h*b)` at h = 0) | the limit is returned with a `SingularityWarning`. A real division by zero is an error. |
+| `function()` called with values that break the assumption the expression was simplified under (`sqrt(h^2)` → `h`, called with h < 0) | `ValueError` |
+| `equal()` meets an identity sympy can't prove | exact checks at random points. Any difference, however tiny, gives `False`. Equal everywhere tested gives `True` plus an `UnprovenWarning`. |
+| a saved file that wouldn't read back the same | values that aren't short decimals are written exactly (`"1/3"`, `"pi/7"`). A definition the parser can't reproduce is refused when saving. |
+| loading an untrusted file | expressions and values may only contain numbers, names, `+ - * / ^ ** ( ) ,` and known functions, so nothing in a file can run code |
+| editing `ps["L"].value` directly (bypasses every check) | records are read-only; `meta` stays editable |
+| a parameter named `simplify`, `units` or `args` (would be taken as an option, not an override) | reserved |
+| `np.float32(0.1)` | read at its own precision, as 1/10 |
+
+Function names such as `gamma`, `beta` and `exp` can be used as parameter
+names. A name is only a function when it is called: `gamma*gamma(x)`.
+
+`tests/test_numerics.py` and `tests/test_safety.py` check all of this,
+including against 60-digit mpmath references. Each safeguard has been
+confirmed to make the tests fail if it is removed.
+
+### Known limits
+
+- `function()` compiles the exact expression but evaluates it in ordinary
+  numpy floats. Sweeps are float-accurate, not exact, and are subject to
+  float cancellation (e.g. `(1 - cos x)/x^2` at small x).
+- `simplify` can be slow on very large expressions. You can pass a faster
+  `simplifier` such as `sp.cancel`, which is exact for rational
+  expressions. Simplification is cached, but `number()` redoes the
+  substitution on every call, so pull numbers once at model setup or use
+  `function()` inside loops.
+- Sympy cancels identical factors as soon as an expression is built in
+  Python, so the singularity check only sees what was written in definition
+  strings.
+- Loading is safe from code execution, but a file could still contain
+  something absurdly expensive, such as `10^10^10`.
